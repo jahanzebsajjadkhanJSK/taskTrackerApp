@@ -3,6 +3,8 @@
 ## Overview
 Production-ready Task Tracker app following Clean Architecture principles, SOLID principles, and React Native best practices.
 
+**Latest Update**: Added Context API for state management and Dark Theme support.
+
 ---
 
 ## Architecture Design
@@ -32,8 +34,12 @@ src/
 │
 ├── presentation/            # Presentation Layer
 │   ├── hooks/              # Custom React hooks
-│   │   ├── useTasks.ts    # Main task management hook
+│   │   ├── useTasks.ts    # Main task management hook (PRESERVED!)
 │   │   └── useNetworkStatus.ts
+│   ├── context/            # Context API for state management
+│   │   ├── RepositoryContext.tsx   # DI via Context
+│   │   ├── TaskContext.tsx         # Wraps useTasks hook
+│   │   └── ThemeContext.tsx        # Theme state management
 │   ├── components/         # Reusable UI components
 │   │   ├── TaskItem.tsx
 │   │   ├── TaskInput.tsx
@@ -43,7 +49,7 @@ src/
 │       └── TaskScreen.tsx
 │
 ├── utils/                  # Utilities
-│   ├── constants.ts
+│   ├── constants.ts        # Updated with LIGHT_COLORS & DARK_COLORS
 │   └── animations.ts
 │
 └── __tests__/             # Tests
@@ -65,23 +71,30 @@ src/
 - **AsyncStorageDataSource.ts**: Only handles AsyncStorage operations
 - **useTasks.ts**: Only manages task state and orchestration
 - **TaskItem.tsx**: Only renders a single task
+- **RepositoryContext.tsx**: Only provides repository DI
+- **TaskContext.tsx**: Only wraps useTasks hook for Context
+- **ThemeContext.tsx**: Only manages theme state
 
 ### 2. Open/Closed Principle (OCP)
 - Repository pattern allows extending functionality without modifying existing code
 - Interface-based design allows switching implementations (AsyncStorage → MMKV)
+- Context providers can be extended without modifying components
 
 ### 3. Liskov Substitution Principle (LSP)
 - Any implementation of `ITaskRepository` can replace another
 - Any implementation of `ILocalDataSource` can replace another
+- Context providers can be swapped seamlessly
 
 ### 4. Interface Segregation Principle (ISP)
 - Separate interfaces for local and remote data sources
 - Focused repository interface with only necessary methods
+- Separate contexts for tasks, theme, and repository
 
 ### 5. Dependency Inversion Principle (DIP)
 - High-level modules (useTasks) depend on abstractions (ITaskRepository)
 - Low-level modules (AsyncStorage) implement abstractions
-- Dependencies injected through constructors
+- Dependencies injected through constructors AND Context API
+- Components depend on Context hooks, not concrete implementations
 
 ---
 
@@ -131,6 +144,7 @@ src/
    - Optional description field
    - Add button with validation
    - Accessibility labels
+   - Theme-aware styling
 
 9. **TaskItem Component** (`presentation/components/TaskItem.tsx`)
    - Display task with name and description
@@ -138,41 +152,70 @@ src/
    - Delete on long press
    - Visual feedback (strikethrough, color change)
    - Accessibility support
+   - Theme-aware styling
 
 10. **TaskCounter Component** (`presentation/components/TaskCounter.tsx`)
     - Display remaining task count
     - Dynamic updates
+    - Theme-aware styling
 
 11. **TaskList Component** (`presentation/components/TaskList.tsx`)
     - FlatList implementation
     - Empty state handling
     - Performance optimization (memo, callbacks)
+    - Theme-aware styling
 
 ### Phase 6: Screen Integration
 12. **TaskScreen** (`presentation/screens/TaskScreen.tsx`)
     - Integrate all components
-    - Use useTasks hook
+    - Use Context hooks (useTaskContext, useTheme)
     - Layout and styling
+    - Theme toggle button
 
-### Phase 7: Animations
-13. **Add Animations** (`utils/animations.ts`)
+### Phase 7: Context API Implementation
+13. **RepositoryContext** (`presentation/context/RepositoryContext.tsx`)
+    - Provide repository instance via Context
+    - Maintain Dependency Inversion Principle
+    - useRepository hook for accessing context
+
+14. **TaskContext** (`presentation/context/TaskContext.tsx`)
+    - Wrap existing useTasks hook (PRESERVED!)
+    - Provide task state globally
+    - useTaskContext hook for accessing context
+    - Eliminates prop drilling
+
+15. **ThemeContext** (`presentation/context/ThemeContext.tsx`)
+    - Manage theme state (light/dark)
+    - Provide color scheme
+    - toggleTheme function
+    - useTheme hook for accessing context
+
+16. **Update App.tsx**
+    - Setup Context Provider hierarchy
+    - RepositoryProvider → TaskProvider → ThemeProvider → TaskScreen
+
+### Phase 8: Animations
+17. **Add Animations** (`utils/animations.ts`)
     - LayoutAnimation for add/delete
     - Smooth transitions
 
-### Phase 8: Testing
-14. **Unit Tests**
+### Phase 9: Testing
+18. **Unit Tests**
     - Test AsyncStorageDataSource
     - Test TaskRepository
     - Test useTasks hook
     - Test sync logic
 
-15. **Integration Tests**
+19. **Integration Tests**
     - Test end-to-end sync flow
 
-### Phase 9: Final Integration
-16. **Update App.tsx**
-    - Wire everything together
-    - Add safe area handling
+### Phase 10: Auto-Sync Enhancement
+20. **Update useTasks hook**
+    - Auto-sync after addTask
+    - Auto-sync after toggleTaskComplete
+    - Auto-sync after deleteTask
+    - Immediate sync when online
+    - Background sync (non-blocking)
 
 ---
 
@@ -209,34 +252,56 @@ interface Task {
 - Set `synced: false` for new tasks
 - Save to AsyncStorage
 - Trigger add animation
+- **Auto-sync immediately (background)**
+- Update card when sync completes
 
-### 2. Toggle Complete
+### 2. Toggle Complete/Unmark
 - Update task's `completed` status
 - Set `synced: false` (needs re-sync)
 - Save to AsyncStorage
 - Update UI with visual change
+- **Auto-sync immediately (background)**
+- Update card when sync completes
 
 ### 3. Delete Task
 - Remove task from array
 - Save to AsyncStorage
 - Trigger delete animation
+- **Auto-sync immediately (background)**
 
 ### 4. Data Persistence
 - All operations write to AsyncStorage immediately
 - Load tasks on app start
 - Handle storage errors gracefully
 
-### 5. Sync with Server
+### 5. Sync with Server (Enhanced)
 - Monitor network status
+- **Auto-sync after every task operation (add/toggle/delete)**
 - When online, find all tasks with `synced: false`
 - Send to API endpoint (simulated)
 - Mark as `synced: true` on success
 - Handle sync failures (retry logic)
+- Background sync (non-blocking)
+- Update UI after successful sync
 
 ### 6. Task Counter
 - Calculate incomplete tasks count
 - Display "X tasks remaining"
 - Update in real-time
+
+### 7. Context API State Management
+- RepositoryProvider: DI container
+- TaskProvider: Wraps useTasks hook
+- ThemeProvider: Theme state management
+- Eliminates prop drilling
+- Maintains Clean Architecture
+
+### 8. Theme Support (Dark/Light)
+- Toggle button in header (🌙/☀️)
+- Light theme (default)
+- Dark theme with complete color palette
+- All components theme-aware
+- Smooth theme switching
 
 ---
 
@@ -327,6 +392,28 @@ interface Task {
 
 ---
 
+## Completed Enhancements
+✅ **Context API Integration**
+   - RepositoryContext for DI
+   - TaskContext wrapping useTasks hook (preserved!)
+   - ThemeContext for theme management
+   - No prop drilling
+
+✅ **Dark Theme Support**
+   - Light and Dark color palettes
+   - Theme toggle button (🌙/☀️)
+   - All components theme-aware
+   - Smooth transitions
+
+✅ **Auto-Sync Enhancement**
+   - Immediate sync after add task
+   - Immediate sync after toggle complete/unmark
+   - Immediate sync after delete task
+   - Background non-blocking sync
+   - Real-time card updates
+
+---
+
 ## Future Enhancements (Out of Scope)
 - Categories/Tags for tasks
 - Due dates and reminders
@@ -334,8 +421,9 @@ interface Task {
 - Search and filter
 - Task editing
 - Undo/Redo functionality
-- Dark mode support
 - Multiple lists
+- Theme persistence (AsyncStorage)
+- Pull-to-refresh manual sync indicator
 
 ---
 
@@ -348,4 +436,9 @@ interface Task {
 ✅ Accessibility standards met
 ✅ Smooth animations
 ✅ Offline-first with sync capability
+✅ Context API for state management
+✅ Dark theme support
+✅ Auto-sync on all operations
+✅ Custom hook (useTasks) preserved
+✅ No prop drilling
 ✅ Production-ready code quality

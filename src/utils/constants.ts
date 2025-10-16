@@ -21,9 +21,9 @@ export const API_CONFIG = {
 } as const;
 
 /**
- * UI Colors
+ * UI Colors - Light Theme
  */
-export const COLORS = {
+export const LIGHT_COLORS = {
   primary: '#007AFF',
   secondary: '#5856D6',
   success: '#34C759',
@@ -38,6 +38,31 @@ export const COLORS = {
   completed: '#34C759',
   incomplete: '#FF9500',
 } as const;
+
+/**
+ * UI Colors - Dark Theme
+ */
+export const DARK_COLORS = {
+  primary: '#0A84FF',
+  secondary: '#5E5CE6',
+  success: '#30D158',
+  danger: '#FF453A',
+  warning: '#FF9F0A',
+  background: '#000000',
+  card: '#1C1C1E',
+  text: '#FFFFFF',
+  textSecondary: '#98989D',
+  border: '#38383A',
+  placeholder: '#48484A',
+  completed: '#30D158',
+  incomplete: '#FF9F0A',
+} as const;
+
+/**
+ * Default colors (Light theme)
+ * For backward compatibility
+ */
+export const COLORS = LIGHT_COLORS;
 
 /**
  * Spacing Values (following 8pt grid system)

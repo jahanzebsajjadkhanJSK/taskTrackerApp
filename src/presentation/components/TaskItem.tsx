@@ -2,12 +2,14 @@
  * TaskItem Component
  * Displays a single task with toggle and delete functionality
  * Follows Single Responsibility Principle
+ * Uses theme context for styling
  */
 
 import React, { useCallback } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { Task } from '../../domain/entities/Task';
-import { COLORS, SPACING, TYPOGRAPHY, ACCESSIBILITY } from '../../utils/constants';
+import { useTheme } from '../context/ThemeContext';
+import { SPACING, TYPOGRAPHY, ACCESSIBILITY } from '../../utils/constants';
 
 /**
  * Component props
@@ -23,6 +25,7 @@ interface TaskItemProps {
  * Tap to toggle completion, long press to delete
  */
 export const TaskItem: React.FC<TaskItemProps> = React.memo(({ task, onToggleComplete, onDelete }) => {
+  const { colors, theme } = useTheme();
   /**
    * Handles tap to toggle completion
    */
@@ -53,15 +56,16 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(({ task, onToggleCom
     );
   }, [task.id, task.name, onDelete]);
 
-  const containerStyle = [styles.container, task.completed && styles.containerCompleted];
-
-  const nameStyle = [styles.name, task.completed && styles.nameCompleted];
-
-  const descriptionStyle = [styles.description, task.completed && styles.descriptionCompleted];
+  // Dynamic styles based on completion status and theme
+  const completedBgColor = theme === 'dark' ? '#1A1A1C' : '#F9F9F9';
 
   return (
     <TouchableOpacity
-      style={containerStyle}
+      style={[
+        styles.container,
+        { backgroundColor: colors.card, borderBottomColor: colors.border },
+        task.completed && { backgroundColor: completedBgColor },
+      ]}
       onPress={handlePress}
       onLongPress={handleLongPress}
       activeOpacity={0.7}
@@ -72,25 +76,45 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(({ task, onToggleCom
     >
       <View style={styles.content}>
         {/* Completion Indicator */}
-        <View style={[styles.indicator, task.completed && styles.indicatorCompleted]}>
+        <View
+          style={[
+            styles.indicator,
+            { borderColor: colors.border },
+            task.completed && { backgroundColor: colors.completed, borderColor: colors.completed },
+          ]}
+        >
           {task.completed && <Text style={styles.checkmark}>✓</Text>}
         </View>
 
         {/* Task Details */}
         <View style={styles.details}>
-          <Text style={nameStyle} numberOfLines={2}>
+          <Text
+            style={[
+              styles.name,
+              { color: colors.text },
+              task.completed && { color: colors.textSecondary, textDecorationLine: 'line-through' },
+            ]}
+            numberOfLines={2}
+          >
             {task.name}
           </Text>
 
           {task.description && (
-            <Text style={descriptionStyle} numberOfLines={3}>
+            <Text
+              style={[
+                styles.description,
+                { color: colors.textSecondary },
+                task.completed && { color: colors.border, textDecorationLine: 'line-through' },
+              ]}
+              numberOfLines={3}
+            >
               {task.description}
             </Text>
           )}
 
           {/* Sync Status Indicator */}
           {!task.synced && (
-            <View style={styles.syncBadge}>
+            <View style={[styles.syncBadge, { backgroundColor: colors.warning }]}>
               <Text style={styles.syncBadgeText}>Not synced</Text>
             </View>
           )}
@@ -104,15 +128,10 @@ TaskItem.displayName = 'TaskItem';
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: COLORS.card,
     paddingVertical: SPACING.md,
     paddingHorizontal: SPACING.md,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
     minHeight: ACCESSIBILITY.minTouchSize,
-  },
-  containerCompleted: {
-    backgroundColor: '#F9F9F9',
   },
   content: {
     flexDirection: 'row',
@@ -123,14 +142,9 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 12,
     borderWidth: 2,
-    borderColor: COLORS.border,
     marginRight: SPACING.sm,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  indicatorCompleted: {
-    backgroundColor: COLORS.completed,
-    borderColor: COLORS.completed,
   },
   checkmark: {
     color: '#FFFFFF',
@@ -142,26 +156,15 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: TYPOGRAPHY.fontSize.medium,
-    color: COLORS.text,
     fontWeight: TYPOGRAPHY.fontWeight.medium,
     marginBottom: SPACING.xs,
   },
-  nameCompleted: {
-    color: COLORS.textSecondary,
-    textDecorationLine: 'line-through',
-  },
   description: {
     fontSize: TYPOGRAPHY.fontSize.small,
-    color: COLORS.textSecondary,
     marginBottom: SPACING.xs,
-  },
-  descriptionCompleted: {
-    color: COLORS.border,
-    textDecorationLine: 'line-through',
   },
   syncBadge: {
     alignSelf: 'flex-start',
-    backgroundColor: COLORS.warning,
     paddingHorizontal: SPACING.xs,
     paddingVertical: 2,
     borderRadius: 4,

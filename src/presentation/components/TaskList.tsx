@@ -2,13 +2,15 @@
  * TaskList Component
  * Renders list of tasks using FlatList
  * Optimized for performance with proper memoization
+ * Uses theme context for styling
  */
 
 import React, { useCallback } from 'react';
 import { FlatList, View, Text, StyleSheet, ListRenderItem } from 'react-native';
 import { Task } from '../../domain/entities/Task';
 import { TaskItem } from './TaskItem';
-import { COLORS, SPACING, TYPOGRAPHY } from '../../utils/constants';
+import { useTheme } from '../context/ThemeContext';
+import { SPACING, TYPOGRAPHY } from '../../utils/constants';
 
 /**
  * Component props
@@ -27,6 +29,7 @@ interface TaskListProps {
  */
 export const TaskList: React.FC<TaskListProps> = React.memo(
   ({ tasks, onToggleComplete, onDelete, onRefresh, refreshing = false }) => {
+    const { colors } = useTheme();
     /**
      * Extracts unique key for each task
      * Required by FlatList for optimization
@@ -48,12 +51,12 @@ export const TaskList: React.FC<TaskListProps> = React.memo(
      */
     const renderEmpty = useCallback(
       () => (
-        <View style={styles.emptyContainer}>
-          <Text style={styles.emptyText}>No tasks yet.</Text>
-          <Text style={styles.emptySubtext}>Add a task above to get started!</Text>
+        <View style={[styles.emptyContainer, { backgroundColor: colors.background }]}>
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No tasks yet.</Text>
+          <Text style={[styles.emptySubtext, { color: colors.border }]}>Add a task above to get started!</Text>
         </View>
       ),
-      []
+      [colors]
     );
 
     /**
@@ -96,17 +99,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: SPACING.xl,
-    backgroundColor: COLORS.background,
   },
   emptyText: {
     fontSize: TYPOGRAPHY.fontSize.large,
-    color: COLORS.textSecondary,
     fontWeight: TYPOGRAPHY.fontWeight.semibold,
     marginBottom: SPACING.sm,
   },
   emptySubtext: {
     fontSize: TYPOGRAPHY.fontSize.medium,
-    color: COLORS.border,
     textAlign: 'center',
   },
 });

@@ -80,8 +80,28 @@ export const useTasks = (repository: ITaskRepository): UseTasksReturn => {
   }, [loadTasks]);
 
   /**
+   * Syncs unsynced tasks with server
+   * Safe to call even when offline
+   */
+  const syncTasks = useCallback(async () => {
+    try {
+      setError(null);
+
+      const syncedCount = await repository.syncUnsyncedTasks();
+
+      if (syncedCount > 0) {
+        // Reload to update synced status
+        await loadTasks();
+      }
+    } catch (err) {
+      console.error('Failed to sync tasks:', err);
+      // Don't show error to user - sync failures are expected when offline
+    }
+  }, [repository, loadTasks]);
+
+  /**
    * Adds a new task
-   * Triggers add animation
+   * Triggers add animation and auto-syncs if online
    */
   const addTask = useCallback(
     async (dto: CreateTaskDTO) => {
@@ -97,6 +117,12 @@ export const useTasks = (repository: ITaskRepository): UseTasksReturn => {
         // Update local state immediately (optimistic update)
         setTasks((prev) => [newTask, ...prev]);
         setRemainingCount((prev) => prev + 1);
+
+        // Auto-sync after adding task (background operation)
+        // This will sync the newly added task if online
+        syncTasks().catch(() => {
+          // Silently fail - sync will happen later when online
+        });
       } catch (err) {
         console.error('Failed to add task:', err);
         setError(err instanceof Error ? err.message : 'Failed to add task');
@@ -104,12 +130,12 @@ export const useTasks = (repository: ITaskRepository): UseTasksReturn => {
         await loadTasks();
       }
     },
-    [repository, loadTasks]
+    [repository, loadTasks, syncTasks]
   );
 
   /**
    * Toggles task completion status
-   * Triggers toggle animation
+   * Triggers toggle animation and auto-syncs
    */
   const toggleTaskComplete = useCallback(
     async (id: string) => {
@@ -131,6 +157,11 @@ export const useTasks = (repository: ITaskRepository): UseTasksReturn => {
 
         // Update remaining count
         setRemainingCount((prev) => (wasCompleted ? prev + 1 : prev - 1));
+
+        // Auto-sync after toggling task (background operation)
+        syncTasks().catch(() => {
+          // Silently fail - sync will happen later when online
+        });
       } catch (err) {
         console.error('Failed to toggle task:', err);
         setError(err instanceof Error ? err.message : 'Failed to toggle task');
@@ -138,12 +169,12 @@ export const useTasks = (repository: ITaskRepository): UseTasksReturn => {
         await loadTasks();
       }
     },
-    [repository, tasks, loadTasks]
+    [repository, tasks, loadTasks, syncTasks]
   );
 
   /**
    * Deletes a task
-   * Triggers delete animation
+   * Triggers delete animation and auto-syncs
    */
   const deleteTask = useCallback(
     async (id: string) => {
@@ -167,6 +198,11 @@ export const useTasks = (repository: ITaskRepository): UseTasksReturn => {
         if (wasIncomplete) {
           setRemainingCount((prev) => prev - 1);
         }
+
+        // Auto-sync after deleting task (background operation)
+        syncTasks().catch(() => {
+          // Silently fail - sync will happen later when online
+        });
       } catch (err) {
         console.error('Failed to delete task:', err);
         setError(err instanceof Error ? err.message : 'Failed to delete task');
@@ -174,28 +210,8 @@ export const useTasks = (repository: ITaskRepository): UseTasksReturn => {
         await loadTasks();
       }
     },
-    [repository, tasks, loadTasks]
+    [repository, tasks, loadTasks, syncTasks]
   );
-
-  /**
-   * Syncs unsynced tasks with server
-   * Safe to call even when offline
-   */
-  const syncTasks = useCallback(async () => {
-    try {
-      setError(null);
-
-      const syncedCount = await repository.syncUnsyncedTasks();
-
-      if (syncedCount > 0) {
-        // Reload to update synced status
-        await loadTasks();
-      }
-    } catch (err) {
-      console.error('Failed to sync tasks:', err);
-      // Don't show error to user - sync failures are expected when offline
-    }
-  }, [repository, loadTasks]);
 
   /**
    * Manually refreshes tasks

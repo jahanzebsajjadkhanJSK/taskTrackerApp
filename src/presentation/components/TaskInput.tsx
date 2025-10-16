@@ -2,12 +2,14 @@
  * TaskInput Component
  * Input form for creating new tasks
  * Handles validation and submission
+ * Uses theme context for styling
  */
 
 import React, { useState, useCallback } from 'react';
 import { View, TextInput, TouchableOpacity, Text, StyleSheet, Keyboard } from 'react-native';
 import { CreateTaskDTO } from '../../domain/entities/Task';
-import { COLORS, SPACING, TYPOGRAPHY, ACCESSIBILITY, VALIDATION } from '../../utils/constants';
+import { useTheme } from '../context/ThemeContext';
+import { SPACING, TYPOGRAPHY, ACCESSIBILITY, VALIDATION } from '../../utils/constants';
 
 /**
  * Component props
@@ -22,6 +24,7 @@ interface TaskInputProps {
  * Includes name input, optional description, and submit button
  */
 export const TaskInput: React.FC<TaskInputProps> = React.memo(({ onAddTask, disabled = false }) => {
+  const { colors } = useTheme();
   const [name, setName] = useState<string>('');
   const [description, setDescription] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -74,11 +77,11 @@ export const TaskInput: React.FC<TaskInputProps> = React.memo(({ onAddTask, disa
   const isDisabled = disabled || isSubmitting || !isValid;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
       <TextInput
-        style={styles.nameInput}
+        style={[styles.nameInput, { backgroundColor: colors.background, color: colors.text }]}
         placeholder="Task name (required)"
-        placeholderTextColor={COLORS.placeholder}
+        placeholderTextColor={colors.placeholder}
         value={name}
         onChangeText={setName}
         editable={!disabled && !isSubmitting}
@@ -89,9 +92,9 @@ export const TaskInput: React.FC<TaskInputProps> = React.memo(({ onAddTask, disa
       />
 
       <TextInput
-        style={styles.descriptionInput}
+        style={[styles.descriptionInput, { backgroundColor: colors.background, color: colors.text }]}
         placeholder="Description (optional)"
-        placeholderTextColor={COLORS.placeholder}
+        placeholderTextColor={colors.placeholder}
         value={description}
         onChangeText={setDescription}
         editable={!disabled && !isSubmitting}
@@ -104,14 +107,20 @@ export const TaskInput: React.FC<TaskInputProps> = React.memo(({ onAddTask, disa
       />
 
       <TouchableOpacity
-        style={[styles.addButton, isDisabled && styles.addButtonDisabled]}
+        style={[
+          styles.addButton,
+          { backgroundColor: colors.primary },
+          isDisabled && [styles.addButtonDisabled, { backgroundColor: colors.border }],
+        ]}
         onPress={handleSubmit}
         disabled={isDisabled}
         accessibilityLabel="Add task button"
         accessibilityHint="Tap to add the new task"
         accessibilityRole="button"
       >
-        <Text style={[styles.addButtonText, isDisabled && styles.addButtonTextDisabled]}>
+        <Text
+          style={[styles.addButtonText, isDisabled && [styles.addButtonTextDisabled, { color: colors.textSecondary }]]}
+        >
           {isSubmitting ? 'Adding...' : 'Add Task'}
         </Text>
       </TouchableOpacity>
@@ -124,46 +133,35 @@ TaskInput.displayName = 'TaskInput';
 const styles = StyleSheet.create({
   container: {
     padding: SPACING.md,
-    backgroundColor: COLORS.card,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
   },
   nameInput: {
-    backgroundColor: COLORS.background,
     borderRadius: 8,
     padding: SPACING.sm,
     marginBottom: SPACING.sm,
     fontSize: TYPOGRAPHY.fontSize.medium,
-    color: COLORS.text,
     minHeight: ACCESSIBILITY.minTouchSize,
   },
   descriptionInput: {
-    backgroundColor: COLORS.background,
     borderRadius: 8,
     padding: SPACING.sm,
     marginBottom: SPACING.md,
     fontSize: TYPOGRAPHY.fontSize.medium,
-    color: COLORS.text,
     minHeight: 60,
     textAlignVertical: 'top',
   },
   addButton: {
-    backgroundColor: COLORS.primary,
     borderRadius: 8,
     padding: SPACING.sm,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: ACCESSIBILITY.minTouchSize,
   },
-  addButtonDisabled: {
-    backgroundColor: COLORS.border,
-  },
+  addButtonDisabled: {},
   addButtonText: {
     color: '#FFFFFF',
     fontSize: TYPOGRAPHY.fontSize.medium,
     fontWeight: TYPOGRAPHY.fontWeight.semibold,
   },
-  addButtonTextDisabled: {
-    color: COLORS.textSecondary,
-  },
+  addButtonTextDisabled: {},
 });

@@ -2,11 +2,13 @@
  * TaskCounter Component
  * Displays count of remaining (incomplete) tasks
  * Follows Single Responsibility Principle
+ * Uses theme context for styling
  */
 
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { COLORS, SPACING, TYPOGRAPHY } from '../../utils/constants';
+import { useTheme } from '../context/ThemeContext';
+import { SPACING, TYPOGRAPHY } from '../../utils/constants';
 
 /**
  * Component props
@@ -20,12 +22,13 @@ interface TaskCounterProps {
  * Handles proper pluralization
  */
 export const TaskCounter: React.FC<TaskCounterProps> = React.memo(({ count }) => {
+  const { colors } = useTheme();
   const taskText = count === 1 ? 'task' : 'tasks';
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.countText} accessibilityLabel={`${count} ${taskText} remaining`}>
-        <Text style={styles.countNumber}>{count}</Text> {taskText} remaining
+    <View style={[styles.container, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
+      <Text style={[styles.countText, { color: colors.textSecondary }]} accessibilityLabel={`${count} ${taskText} remaining`}>
+        <Text style={[styles.countNumber, { color: colors.primary }]}>{count}</Text> {taskText} remaining
       </Text>
     </View>
   );
@@ -37,18 +40,14 @@ const styles = StyleSheet.create({
   container: {
     paddingVertical: SPACING.md,
     paddingHorizontal: SPACING.md,
-    backgroundColor: COLORS.card,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
   },
   countText: {
     fontSize: TYPOGRAPHY.fontSize.medium,
-    color: COLORS.textSecondary,
     fontWeight: TYPOGRAPHY.fontWeight.medium,
   },
   countNumber: {
     fontSize: TYPOGRAPHY.fontSize.large,
-    color: COLORS.primary,
     fontWeight: TYPOGRAPHY.fontWeight.bold,
   },
 });

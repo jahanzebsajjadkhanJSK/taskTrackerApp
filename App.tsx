@@ -24,10 +24,18 @@ import { TaskScreen } from './src/presentation/screens/TaskScreen';
 import { TaskRepository } from './src/data/repositories/TaskRepository';
 import { AsyncStorageDataSource } from './src/infrastructure/storage/AsyncStorageDataSource';
 import { TaskApiService } from './src/infrastructure/api/TaskApiService';
+import { RepositoryProvider } from './src/presentation/context/RepositoryContext';
+import { TaskProvider } from './src/presentation/context/TaskContext';
+import { ThemeProvider } from './src/presentation/context/ThemeContext';
 
 /**
  * Main App Component
- * Sets up dependency injection for clean architecture
+ * Sets up dependency injection and Context Providers
+ *
+ * Provider Hierarchy:
+ * 1. RepositoryProvider - Provides repository instance (DI)
+ * 2. TaskProvider - Provides task state (wraps useTasks hook)
+ * 3. ThemeProvider - Provides theme state and colors
  */
 export default function App() {
   /**
@@ -43,5 +51,13 @@ export default function App() {
     return new TaskRepository(localDataSource, remoteDataSource);
   }, []);
 
-  return <TaskScreen repository={repository} />;
+  return (
+    <RepositoryProvider repository={repository}>
+      <TaskProvider>
+        <ThemeProvider>
+          <TaskScreen />
+        </ThemeProvider>
+      </TaskProvider>
+    </RepositoryProvider>
+  );
 }

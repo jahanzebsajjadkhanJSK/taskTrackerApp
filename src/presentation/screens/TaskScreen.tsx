@@ -1,34 +1,31 @@
 /**
  * TaskScreen - Main Screen Component
  * Integrates all components and manages overall layout
- * Uses dependency injection for repository
+ * Uses Context API for state management (no prop drilling)
  */
 
 import React, { useEffect, useCallback } from 'react';
-import { View, StyleSheet, ActivityIndicator, Text, StatusBar, SafeAreaView, Platform } from 'react-native';
-import { ITaskRepository } from '../../domain/repositories/ITaskRepository';
-import { useTasks } from '../hooks/useTasks';
+import { View, StyleSheet, ActivityIndicator, Text, StatusBar, SafeAreaView, Platform, TouchableOpacity } from 'react-native';
+import { useTaskContext } from '../context/TaskContext';
+import { useTheme } from '../context/ThemeContext';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
 import { TaskCounter } from '../components/TaskCounter';
 import { TaskInput } from '../components/TaskInput';
 import { TaskList } from '../components/TaskList';
-import { COLORS, SPACING, TYPOGRAPHY } from '../../utils/constants';
-
-/**
- * Screen props
- */
-interface TaskScreenProps {
-  repository: ITaskRepository;
-}
+import { SPACING, TYPOGRAPHY } from '../../utils/constants';
 
 /**
  * TaskScreen - Main application screen
  * Displays task counter, input form, and task list
+ * Uses Context API for tasks and theme
  */
-export const TaskScreen: React.FC<TaskScreenProps> = ({ repository }) => {
-  // Task management hook
+export const TaskScreen: React.FC = () => {
+  // Get task state from Context (eliminates prop drilling)
   const { tasks, loading, error, remainingCount, addTask, toggleTaskComplete, deleteTask, syncTasks, refreshTasks } =
-    useTasks(repository);
+    useTaskContext();
+
+  // Get theme state from Context
+  const { theme, colors, toggleTheme } = useTheme();
 
   // Network status hook
   const { isOnline } = useNetworkStatus();
@@ -57,34 +54,47 @@ export const TaskScreen: React.FC<TaskScreenProps> = ({ repository }) => {
    */
   if (loading && tasks.length === 0) {
     return (
-      <SafeAreaView style={styles.container}>
-        <StatusBar barStyle="dark-content" backgroundColor={COLORS.card} translucent={false} />
+      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+        <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={colors.card} translucent={false} />
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={styles.loadingText}>Loading tasks...</Text>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Loading tasks...</Text>
         </View>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.card} translucent={false} />
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={colors.card} translucent={false} />
 
       {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.title}>Task Tracker</Text>
+      <View style={[styles.header, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
+        <Text style={[styles.title, { color: colors.text }]}>Task Tracker</Text>
 
-        {/* Network Status Indicator */}
-        <View style={[styles.statusIndicator, isOnline ? styles.statusOnline : styles.statusOffline]}>
-          <Text style={styles.statusText}>{isOnline ? '● Online' : '● Offline'}</Text>
+        <View style={styles.headerRight}>
+          {/* Network Status Indicator */}
+          <View style={[styles.statusIndicator, isOnline ? styles.statusOnline : styles.statusOffline]}>
+            <Text style={styles.statusText}>{isOnline ? '● Online' : '● Offline'}</Text>
+          </View>
+
+          {/* Theme Toggle Button */}
+          <TouchableOpacity
+            style={[styles.themeToggle, { backgroundColor: colors.primary }]}
+            onPress={toggleTheme}
+            accessibilityLabel={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+            accessibilityRole="button"
+            accessibilityHint="Toggles between light and dark theme"
+          >
+            <Text style={styles.themeToggleText}>{theme === 'light' ? '🌙' : '☀️'}</Text>
+          </TouchableOpacity>
         </View>
       </View>
 
       {/* Error Display */}
       {error && (
         <View style={styles.errorContainer}>
-          <Text style={styles.errorText}>⚠️ {error}</Text>
+          <Text style={[styles.errorText, { color: colors.danger }]}>⚠️ {error}</Text>
         </View>
       )}
 
@@ -109,15 +119,12 @@ export const TaskScreen: React.FC<TaskScreenProps> = ({ repository }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
     paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight || 0 : 0,
   },
   header: {
-    backgroundColor: COLORS.card,
     paddingVertical: SPACING.md,
     paddingHorizontal: SPACING.md,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -125,7 +132,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: TYPOGRAPHY.fontSize.xlarge,
     fontWeight: TYPOGRAPHY.fontWeight.bold,
-    color: COLORS.text,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
   },
   statusIndicator: {
     paddingHorizontal: SPACING.sm,
@@ -141,7 +152,17 @@ const styles = StyleSheet.create({
   statusText: {
     fontSize: TYPOGRAPHY.fontSize.small,
     fontWeight: TYPOGRAPHY.fontWeight.medium,
-    color: COLORS.text,
+    color: '#000000',
+  },
+  themeToggle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  themeToggleText: {
+    fontSize: 18,
   },
   loadingContainer: {
     flex: 1,
@@ -151,18 +172,15 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: SPACING.md,
     fontSize: TYPOGRAPHY.fontSize.medium,
-    color: COLORS.textSecondary,
   },
   errorContainer: {
     backgroundColor: '#FFEBEE',
     paddingVertical: SPACING.sm,
     paddingHorizontal: SPACING.md,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.danger,
   },
   errorText: {
     fontSize: TYPOGRAPHY.fontSize.medium,
-    color: COLORS.danger,
     fontWeight: TYPOGRAPHY.fontWeight.medium,
   },
 });
